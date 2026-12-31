@@ -766,9 +766,24 @@
 /* ════════════════════════════════════════
    CONFIG
 ════════════════════════════════════════ */
-const API = window.API_BASE_URL
-  ? window.API_BASE_URL.replace(/\/+$/, '')
-  : (window.location.port === '5000' ? '' : 'https://zp-school.onrender.com');
+function getApiBaseUrl() {
+  if (typeof window !== 'undefined' && window.API_BASE_URL) {
+    return window.API_BASE_URL.replace(/\/+$/, '');
+  }
+  const { hostname, port, protocol } = window.location;
+  // Same-origin when served directly by the Express backend (local :5000 or Render)
+  if (port === '5000' || hostname.endsWith('onrender.com')) {
+    return '';
+  }
+  // Local static dev (Live Server, Vite, file://)
+  if (hostname === 'localhost' || hostname === '127.0.0.1' || protocol === 'file:' || !hostname) {
+    return 'http://localhost:5000';
+  }
+  // Static host (e.g. GitHub Pages, Netlify, Vercel) -> point to Render backend
+  return 'https://zp-school.onrender.com';
+}
+
+const API = getApiBaseUrl();
 
 let TOKEN = localStorage.getItem('zp_admin_token') || '';
 let currentInqPage = 1;
@@ -815,9 +830,17 @@ function debounce(fn, delay) {
 async function apiFetch(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
   if (TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
-  const res = await fetch(`${API}${path}`, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, data };
+  try {
+    const res = await fetch(`${API}${path}`, { ...options, headers });
+    const data = await res.json().catch(() => ({}));
+    return { ok: res.ok, status: res.status, data };
+  } catch (err) {
+    return {
+      ok: false,
+      status: 0,
+      data: { message: `Cannot reach server at ${API || window.location.origin}. Make sure the backend is running (npm start).` }
+    };
+  }
 }
 
 /* ════════════════════════════════════════
@@ -891,18 +914,16 @@ function logout() {
 async function checkDbStatus() {
   const dot = document.getElementById('dbDot');
   const txt = document.getElementById('dbStatus');
-  try {
-    const { ok, data } = await apiFetch('/api/health');
-    if (ok) {
-      dot.className = 'db-dot connected';
-      txt.textContent = 'DB Connected';
-    } else {
-      dot.className = 'db-dot error';
-      txt.textContent = 'DB Error';
-    }
-  } catch {
+  const { ok, status } = await apiFetch('/api/health');
+  if (ok) {
+    dot.className = 'db-dot connected';
+    txt.textContent = 'DB Connected';
+  } else if (status === 0) {
     dot.className = 'db-dot error';
     txt.textContent = 'Server Offline';
+  } else {
+    dot.className = 'db-dot error';
+    txt.textContent = 'DB Error';
   }
 }
 
@@ -1154,3 +1175,4 @@ checkExistingToken();
 </script>
 </body>
 </html>
+
