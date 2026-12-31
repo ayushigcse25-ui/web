@@ -15,7 +15,9 @@ const app = express();
 // ==========================================
 // 1. Security & Core Middleware
 // ==========================================
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: false
+}));
 
 // CORS configuration
 const corsOrigin = process.env.CORS_ORIGIN || '*';
@@ -43,7 +45,7 @@ app.use(cors({
 
     return callback(new Error(`CORS policy does not allow access from origin: ${origin}`));
   },
-  methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-key'],
   credentials: true
 }));
