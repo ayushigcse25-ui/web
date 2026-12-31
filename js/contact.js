@@ -23,18 +23,18 @@ function getApiBaseUrl() {
   const hostname = window.location.hostname;
   const port = window.location.port;
 
-  // If already served directly by Express backend on port 5000
-  if (port === '5000') {
+  // If already served directly by the Express backend (local :5000 or Render)
+  if (port === '5000' || hostname.endsWith('onrender.com')) {
     return '';
   }
 
   // Local development fallback (e.g. VS Code Live Server on port 5500, Vite, file://)
   if (hostname === 'localhost' || hostname === '127.0.0.1' || window.location.protocol === 'file:' || !hostname) {
-    return 'https://zp-school.onrender.com';
+    return 'http://localhost:5000';
   }
 
-  // Production fallback: relative path if same domain
-  return '';
+  // Static host fallback (e.g. GitHub Pages, Netlify, Vercel) -> Render backend
+  return 'https://zp-school.onrender.com';
 }
 
 function initContactForm() {

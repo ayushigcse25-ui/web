@@ -101,11 +101,11 @@ function getApiBaseUrl() {
   }
   const hostname = window.location.hostname;
   const port = window.location.port;
-  if (port === '5000') return '';
+  if (port === '5000' || hostname.endsWith('onrender.com')) return '';
   if (hostname === 'localhost' || hostname === '127.0.0.1' || window.location.protocol === 'file:' || !hostname) {
-    return 'https://zp-school.onrender.com';
+    return 'http://localhost:5000';
   }
-  return '';
+  return 'https://zp-school.onrender.com';
 }
 
 /* ==========================================================================
